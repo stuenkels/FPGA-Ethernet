@@ -1,0 +1,6 @@
+/Kicad/Dual Ethernet PMOD-backups/
+/Kicad/fp-info-cache
+/Kicad/*.kicad_prl
+/Kicad/*.lck
+
+*.bak
