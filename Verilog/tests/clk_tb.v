@@ -1,30 +1,35 @@
 `timescale 1ns / 1ps
 
-// Evaluating the clock wizard output
 module clk_wiz_0_tb;
 
-reg reset;
-wire locked, clk_out;
-reg clk;
+    reg reset;
+    wire locked, clk_out1, clk_out2;
+    reg clk;
 
-clk_wiz_0 dut (
-    .clk_in1(clk),
-    .clk_out1(clk_out),
-    .reset(reset),
-    .locked(locked)
-);
+    localparam time CLK_PERIOD = 10ns; // 100 MHz clock
 
-initial begin
-    clk = 1;
-    reset = 0'b0;
+    clk_wiz_0 dut (
+        .clk_in1(clk),
+        .clk_out1(clk_out1),
+        .clk_out2(clk_out2),
+        .reset(reset),
+        .locked(locked)
+    );
 
-    #50 reset = 00;
+    always #(CLK_PERIOD/2) clk = ~clk;
 
-    #200;
-    $finish;
-end
+    initial begin
+        clk   = 1'b0;
+        reset = 1'b1;
 
-always begin
-   clk = #1 ~clk;
-end
+        #50ns;
+        reset = 1'b0;
+
+        // Wait for signal to lock
+        wait (locked);
+
+        #1000ns;
+        $finish;
+    end
+
 endmodule
