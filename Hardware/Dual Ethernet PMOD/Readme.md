@@ -1,12 +1,12 @@
 # Dual Ethernet Pmod
-Two ![LAN8720A](https://ww1.microchip.com/downloads/en/DeviceDoc/00002165B.pdf) PHYs on a dual Pmod adapter board designed in KiCad. Phy's share a clock and reset, and are configured with management addresses of 0 and 1. Schematic PDF can be found at ![Link to schematic PDF](./Export/Dual-Ethernet-Pmod.pdf)
+Two [LAN8720A](https://ww1.microchip.com/downloads/en/DeviceDoc/00002165B.pdf) PHYs on a dual Pmod adapter board designed in KiCad. Phy's share a clock and reset, and are configured with management addresses of 0 and 1. Schematic PDF can be found ![here](./Export/Dual-Ethernet-Pmod.pdf)
 
 ## Assembled PCB
 ![Ethernet Pmod PCB](./../../Media/Dual-Ethernet-PMOD-PCB.jpg)
 
 
 ## Pinout
-Pmod pins defined by the Pmod standered published by [digilent.com](https://digilent.com/reference/_media/reference/pmod/pmod-interface-specification-1_3_1.pdf). The Dual Etherner Pmod board uses Pmod interface type 1A which has 8 IO logic signals, IO1-8.
+Pmod pins are defined by the Pmod standered published by [digilent.com](https://digilent.com/reference/_media/reference/pmod/pmod-interface-specification-1_3_1.pdf). The dual Ethernet Pmod board uses Pmod interface type 1A which has 8 IO logic signals, IO1-8.
 
 ### Phy 0 Pmod port
 
@@ -34,10 +34,10 @@ Pmod pins defined by the Pmod standered published by [digilent.com](https://digi
 | IO7 | CRS_DV_1 |
 | IO8 | TXD0_1   |
 
-![Pmod Pinout](./../../Media/Dual-Ethernet-Pmod-Pinout.png)
+![Pmod Pinout on Schematic](./../../Media/Dual-Ethernet-Pmod-Pinout.png)
 
 ## FPGA Constraints
-For users of the ![Real Digital Blackboard](https://www.realdigital.org/hardware/blackboard) FPGA development board, the following constraints file segment can be used to replace the existing PMOD A and PMOD B segements from the master constraints file.
+For users of the [Real Digital Blackboard](https://www.realdigital.org/hardware/blackboard) FPGA development board, the following constraints file segment can be used to replace the existing PMOD A and PMOD B segements from the master constraints file.
 
 ```
 # Two Phy Board Constraints

@@ -8,7 +8,7 @@ Simple Pmod breakout board for easy logic analyzer probe attachment.
 ![Ethernet debugger in use](./../../Media/Pmod-Debugger-In-Use.jpg)
 
 ## Pinout
-Pmod pins defined by the Pmod standered published by [digilent.com](https://digilent.com/reference/_media/reference/pmod/pmod-interface-specification-1_3_1.pdf).
+Pmod pins are defined by the Pmod standered published by [digilent.com](https://digilent.com/reference/_media/reference/pmod/pmod-interface-specification-1_3_1.pdf).
 
 ### Signals are from top down view
 
