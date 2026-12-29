@@ -52,6 +52,8 @@ always_comb begin
         IDLE: begin
             if (rx_crsdv)
                 nState = PREAMBLE;
+            else
+                nState = IDLE;
         end
 
         PREAMBLE: begin
@@ -59,11 +61,15 @@ always_comb begin
                 nState = IDLE;
             else if (sfd_detected)
                 nState = RECEIVE;
+            else
+                nState = PREAMBLE;
         end
 
         RECEIVE: begin
             if (end_of_frame)
                 nState = ENDFRAME;
+            else
+                nState = RECEIVE;
         end
 
         ENDFRAME: begin

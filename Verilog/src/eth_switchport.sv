@@ -44,7 +44,6 @@ wire data_fifo_rd_en;
 assign data_fifo_rd_en = rx.valid && rx.ready;
 assign metadata_fifo_rd_en = data_fifo_rd_en && (read_byte_counter == rx.frame_length - 1'b1);
 
-
 // RX Counter bytes
 always_ff @(posedge rmii.clk) begin
     if (rmii.reset)

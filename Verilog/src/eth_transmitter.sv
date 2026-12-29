@@ -68,7 +68,7 @@ always_comb begin
         if (tx.frame_available && tx.valid)
             nState = PREAMBLE;
         else
-            nState = pState;
+            nState = IDLE;
     end
 
     PREAMBLE: begin
