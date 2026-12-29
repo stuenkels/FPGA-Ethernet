@@ -4,19 +4,7 @@ A two-port Ethernet bridge implemented in SystemVerilog based around a Xilinx Zy
 
 ![FPGA board with Ethernet working as a bridge](./Media/fpga-hub-working.jpg)
 
-ICMP ping results from transmitting data through the FPGA
-```
-Pinging 10.99.0.1 with 32 bytes of data:
-Reply from 10.99.0.1: bytes=32 time<1ms TTL=255
-Reply from 10.99.0.1: bytes=32 time=1ms TTL=255
-Reply from 10.99.0.1: bytes=32 time=1ms TTL=255
-Reply from 10.99.0.1: bytes=32 time=1ms TTL=255
-
-Ping statistics for 10.99.0.1:
-    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),
-Approximate round trip times in milli-seconds:
-    Minimum = 0ms, Maximum = 1ms, Average = 0ms
-```
+The bridge has been successfully tested with ICMP echo requests and real-world network traffic, including sustained video streaming through YouTube.
 
 ## Repository Structure
 ```
@@ -76,6 +64,7 @@ The `eth_RMII` interface collects the RMII signals which communicate with the Et
 
 ### Switching Fabric
 ![Switching Fabric Diagram](./Media/switching-fabric-diagram.png)
+
 The current switching fabric is defined in [top.sv](./Verilog/src/top.sv) and simply connects each switchport's `eth_stream` sink and source interfaces together. This means any data received on one switchport is transmitted out of the other switchport.
 
 The modular design makes the addition of more complex switching logic simple. A switch fabric module can be inserted which could perform MAC-based switching decisions.
@@ -83,7 +72,7 @@ The modular design makes the addition of more complex switching logic simple. A 
 ### [Receiver](./Verilog/src/eth_reciever.sv)
 The Ethernet receiver module connects to a PHY over the `eth_RMII` `rx` modport. It contains a state machine which reconstructs bytes from the 2-bit RMII receive interface and sends them to the switchport through four signals: `rx_byte`, `rx_byte_valid`, `rx_start`, and `rx_end`.
 
-The switchport begins listening on the assertion of `rx_start` and stores the byte on assertion of `rx_byte_valid`. This signal is asserted after the preamble and start-of-frame delimiter are received. Because RMII exposes a 2-bit RX bus, bytes are read from the PHY 2 bits at a time on each clock pulse. This means a byte will be valid every 4 clock cycles. When `rx_end` is asserted, the upstream switchport will stop recording incoming bytes and denote the length of the frame in a buffer.
+The switchport begins listening on the assertion of `rx_start` and stores the byte on assertion of `rx_byte_valid`. This signal is asserted after the preamble and start-of-frame delimiter are received. Because RMII exposes a 2-bit RX bus, bytes are read from the PHY 2 bits at a time on each clock pulse. This means a byte will be valid every 4 clock cycles. When `rx_end` is asserted, the upstream switchport will stop recording incoming bytes and denote the length of the frame in a metadata buffer.
 
 The receiver's internal state machine is documented in the following diagram.
 
@@ -111,12 +100,54 @@ Because frames are dynamic in length, an 11-bit-wide metadata FIFO holds one ent
 When the metadata buffer is not empty, the switchport will update the `eth_stream` to inform the sink module that a frame is ready to read.
 
 ## Testing Methodology
-SystemVerilog testbenches exist in [Verilog/tests/](./Verilog/tests/); however, most testing was performed on the FPGA using logic analyzers to probe transmitted signals. The [Pmod Debugger](./Hardware/PMOD%20Debugger/) breakout made it easy to connect a logic analyzer between the Pmod modules and the FPGA board.
+SystemVerilog testbenches exist in [Verilog/tests/](./Verilog/tests/), however, most testing was performed on the FPGA using logic analyzers to probe transmitted signals. The [Pmod Debugger](./Hardware/PMOD%20Debugger/) breakout made it easy to connect a logic analyzer between the Pmod modules and the FPGA board.
+
+The signals captured by the logic analyzer are processed by a signal decoder, displaying sent bytes at the top of the screen. The transmitter first sends the preamble, an alternating series of 0s and 1s or 0x55 in hexidecimal. It then sends 0xD5 which is the start-of-frame delimiter before moving into the general packet data.
+
+![Logic Analyzer Transmit Screenshot](./Media/logic-analyzer-transmit.png)
 
 Below is a screenshot of [eth_reciever_tb](./Verilog/tests/eth_reciever_tb.sv), demonstrating the ability of the receiver to successfully package the 2-bit-wide RMII RX signals into full bytes. Notice how the `rx_start` signal is not asserted until after the preamble has been received.
 
 ![Receive Simulation](./Media/recieve-simulation.png)
 
+## Verification
+
+The design was verified by running ICMP pings through the bridge, connecting a host on one side to a host on the other. Wireshark was utilized to verify data transmission and for basic debugging.
+
+```
+Pinging 10.99.0.1 with 32 bytes of data:
+Reply from 10.99.0.1: bytes=32 time<1ms TTL=255
+Reply from 10.99.0.1: bytes=32 time=1ms TTL=255
+Reply from 10.99.0.1: bytes=32 time=1ms TTL=255
+Reply from 10.99.0.1: bytes=32 time=1ms TTL=255
+
+Ping statistics for 10.99.0.1:
+    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),
+Approximate round trip times in milli-seconds:
+    Minimum = 0ms, Maximum = 1ms, Average = 0ms
+```
+
+TODO: PERFORM IPERF3 VERIFICATION TESTS
+
+## Future Plans and Design Goals
+
+### PHY Management
+The current iteration of the FPGA design does not take into account the state of the Ethernet PHYs, assuming they are up and attempting to send packets whenever packets are available to send. The dual Ethernet Pmod adapter exposes the PHYs' Serial Management Interface (SMI) over the Pmod connection. SMI allows the controlling device to read and write to status registers, containing information such as link status, auto-negotiation, and other management functions. 
+
+A future design could use this interface to check the PHYs' status before transmission or to configure it into a custom state.
+
+
+### 10 Mbps Link Support
+The support of 10 Mbps networkin would require an update to the receive and transmit state machines. If the PHY negotiates a 10 Mbps link, the FPGA could read that information from SMI and adjust the transceiving logic accordingly.
+
+### Layer 2 Switching
+As mentioned before, a future goal is to implement full Layer 2 switching capabilities. MAC-based forwarding decisions are the first part in this, and potentially other switch features such as VLANs and support of protocols like spanning tree.
+
+### ARM Processor Integration
+The Xilinx Zynq-7000 SoC contains an Arm Cortex-A9 processor, which has an internal link into the FPGA. This means custom hardware can easily be interfaced with software written for the ARM core. An operating system could be written, similar to a Cisco IOS, which runs protocols and allows for management of the switching hardware.
+
+### Custom FPGA Hardware
+A custom FPGA board is something also being considered, such as an FPGA development board with multiple built-in Ethernet PHYs. This would allow for more complex experiments in hardware-accelerated switching.
 
 ## References
 - **[eth_counter — FPGAs for Beginners](https://github.com/HDLForBeginners/Examples/tree/main/eth_counter)**  
