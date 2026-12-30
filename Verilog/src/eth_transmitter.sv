@@ -86,8 +86,13 @@ always_comb begin
     end
 
     IFG: begin
-        if (state_counter == IFG_LENGTH-1)
-            nState = IDLE;
+        if (state_counter == IFG_LENGTH-1) begin
+            if (tx.frame_available && tx.valid)
+                nState = PREAMBLE;
+            else
+                nState = IDLE;
+        end
+
        else
             nState = IFG;
     end
