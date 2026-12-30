@@ -1,5 +1,5 @@
 # Dual Ethernet Pmod
-Two [LAN8720A](https://ww1.microchip.com/downloads/en/DeviceDoc/00002165B.pdf) PHYs on a dual Pmod adapter board designed in KiCad. Phy's share a clock and reset, and are configured with management addresses of 0 and 1. Schematic PDF can be found ![here](./Export/Dual-Ethernet-Pmod.pdf). The board has been verified at 100Mbps connection through both ports.
+Two [LAN8720A](https://ww1.microchip.com/downloads/en/DeviceDoc/00002165B.pdf) PHYs on a dual Pmod adapter board designed in KiCad. Phy's share a clock and reset, and are configured with management addresses of 0 and 1. Schematic PDF can be found [here](./Export/Dual-Ethernet-Pmod.pdf). The board has been verified at 100Mbps connection through both ports.
 
 ## Assembled PCB
 ![Ethernet Pmod PCB](./../../Media/Dual-Ethernet-PMOD-PCB.jpg)

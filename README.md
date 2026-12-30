@@ -4,7 +4,7 @@ A two-port Ethernet bridge implemented in SystemVerilog based around a Xilinx Zy
 
 ![FPGA board with Ethernet working as a bridge](./Media/fpga-hub-working.jpg)
 
-The bridge has been successfully tested with ICMP echo requests and real-world network traffic, including sustained video streaming through YouTube.
+The bridge has been successfully tested with ICMP echo requests and real-world network traffic, including sustained video streaming through YouTube. Speed is verified at 100 Mbps with iPerf3 testing.
 
 ## Repository Structure
 ```
@@ -20,6 +20,8 @@ FPGA Ethernet
     └── tests
         └── SystemVerilog testbenches
 ```
+
+For information on custom hardware, see [Hardware/](./Hardware/README.md)
 
 ## Design Objectives
 
@@ -100,9 +102,9 @@ Because frames are dynamic in length, an 11-bit-wide metadata FIFO holds one ent
 When the metadata buffer is not empty, the switchport will update the `eth_stream` to inform the sink module that a frame is ready to read.
 
 ## Testing Methodology
-SystemVerilog testbenches exist in [Verilog/tests/](./Verilog/tests/), however, most testing was performed on the FPGA using logic analyzers to probe transmitted signals. The [Pmod Debugger](./Hardware/PMOD%20Debugger/) breakout made it easy to connect a logic analyzer between the Pmod modules and the FPGA board.
+SystemVerilog testbenches were used to validate the receiver in [Verilog/tests/](./Verilog/tests/). Implementation testing was then performed on the FPGA using logic analyzers to probe transmitted signals. The [Pmod Debugger](./Hardware/PMOD%20Debugger/) breakout made it easy to connect a logic analyzer between the Pmod modules and the FPGA board.
 
-The signals captured by the logic analyzer are processed by a signal decoder, displaying sent bytes at the top of the screen. The transmitter first sends the preamble, an alternating series of 0s and 1s or 0x55 in hexidecimal. It then sends 0xD5 which is the start-of-frame delimiter before moving into the general packet data.
+The signals captured by the logic analyzer were processed by a signal decoder, decoded bytes are displayed at the top of the screen. The transmitter first sends the preamble, an alternating series of 0s and 1s or 0x55 in hexadecimal. It then sends 0xD5 which is the start-of-frame delimiter before moving into the general packet data.
 
 ![Logic Analyzer Transmit Screenshot](./Media/logic-analyzer-transmit.png)
 
@@ -127,7 +129,52 @@ Approximate round trip times in milli-seconds:
     Minimum = 0ms, Maximum = 1ms, Average = 0ms
 ```
 
-TODO: PERFORM IPERF3 VERIFICATION TESTS
+Throughput was verified using the iPerf3 speed test tool. A sustained test was performed over 850 seconds and the results can be viewed in the [iPerf results](./Media/iperf3-results.txt) file.
+
+```
+> .\iperf3.exe -c 10.99.0.1
+Connecting to host 10.99.0.1, port 5201
+[  4] local 10.99.0.100 port 10923 connected to 10.99.0.1 port 5201
+[ ID] Interval           Transfer     Bitrate
+[  4]   0.00-1.01   sec  12.4 MBytes   103 Mbits/sec
+[  4]   1.01-2.01   sec  11.2 MBytes  94.9 Mbits/sec
+[  4]   2.01-3.00   sec  11.2 MBytes  94.6 Mbits/sec
+[  4]   3.00-4.00   sec  11.2 MBytes  94.7 Mbits/sec
+[  4]   4.00-5.01   sec  11.5 MBytes  95.4 Mbits/sec
+[  4]   5.01-6.01   sec  11.4 MBytes  95.4 Mbits/sec
+[  4]   6.01-7.01   sec  11.2 MBytes  94.7 Mbits/sec
+[  4]   7.01-8.01   sec  11.2 MBytes  94.4 Mbits/sec
+[  4]   8.01-9.01   sec  11.4 MBytes  95.6 Mbits/sec
+[  4]   9.01-10.00  sec  11.2 MBytes  94.6 Mbits/sec
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate
+[  4]   0.00-10.00  sec   114 MBytes  95.7 Mbits/sec                  sender
+[  4]   0.00-10.13  sec   114 MBytes  94.5 Mbits/sec                  receiver
+
+iperf Done.
+```
+
+## Implemented Design Information
+
+The two-port Ethernet bridge was implemented on a Xilinx Zynq-7000 XC7Z007S using AMD Vivado. The complete design utilizes fewer than 300 LUTs and 6% of the available block RAM, with each switchport containing a 4 KiB receive data FIFO.
+
+### Post-Implementation Resource Usage
+| Resource       | Utilization | Utilization % |
+|----------------|-------------|---------------|
+| LUT            | 299         | 2.08          |
+| FF             | 424         | 1.47          |
+| BRAM           | 3           | 6.00          |
+| MMCM           | 1           | 50.00         |
+
+
+### Post-Implementation Timing Summary
+The design operates on a 50 MHz clock. All analyzed setup and hold timing requirements were satisfied.
+| Metric               |  Result (ns) |
+|----------------------|--------------|
+| Worst Negative Slack | 12.356       |
+| Total Negative Slack | 0.000        |
+| Worst Hold Slack     | 0.031        |
+| Total Hold Slack     | 0.000        |
 
 ## Future Plans and Design Goals
 
@@ -136,9 +183,8 @@ The current iteration of the FPGA design does not take into account the state of
 
 A future design could use this interface to check the PHYs' status before transmission or to configure it into a custom state.
 
-
 ### 10 Mbps Link Support
-The support of 10 Mbps networkin would require an update to the receive and transmit state machines. If the PHY negotiates a 10 Mbps link, the FPGA could read that information from SMI and adjust the transceiving logic accordingly.
+The support of 10 Mbps networking would require an update to the receive and transmit state machines. If the PHY negotiates a 10 Mbps link, the FPGA could read that information from SMI and adjust the transceiving logic accordingly.
 
 ### Layer 2 Switching
 As mentioned before, a future goal is to implement full Layer 2 switching capabilities. MAC-based forwarding decisions are the first part in this, and potentially other switch features such as VLANs and support of protocols like spanning tree.
